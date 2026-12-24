@@ -160,3 +160,25 @@ make -j"$(nproc)" V=s
 - 不含 QSDK/NSS 路线（claus778/Hirsi-He 等），本仓库基于主线 6.18 PPE；NSS 满血需整体切换 QSDK。
 - 不含 Bluetooth LE（roooccc/SBE1V1K-Lite 的 cpcd/固件方案）与 USB3（硬件未引出）。
 - 默认 `country=US` 仅为沿用上游/发布说明；请按所在地法规修改。
+
+## 已构建并验证的产物
+
+2026-12-24 在远程 Docker 构建机（`owbuild-builder:bookworm`，Linux 6.18.68，`USE_APK=y`）完整编译通过，
+产物位于本地 `dist/`（不提交到 git，建议作为 GitHub Release 附件）：
+
+| 文件 | 大小 | SHA-256 |
+|---|---:|---|
+| `immortalwrt-qualcommbe-ipq95xx-askey_sbe1v1k-squashfs-sysupgrade.bin` | 101 MB | `346bce546248f5199e6306685e25762d43946e05f0f0fc6e6b242c0390c25b09` |
+| `immortalwrt-qualcommbe-ipq95xx-askey_sbe1v1k-squashfs-factory.bin` | 95 MB | `971aeadd8bfdbf05519bcd57aa2ba2fdfe22e1dc06c3c79813be244a8a38d60f` |
+| `immortalwrt-qualcommbe-ipq95xx-askey_sbe1v1k-initramfs-uImage.itb` | 103 MB | `c4d89b9bf966ff72447cd9f457a066480f96f45e2833816295f333e51e202e5b` |
+
+构建根文件系统中已确认存在：`fanctl` / `ledctl` 及 LuCI 视图与 ACL、`sbe1v1k-wifi-init`、
+`99-sbe1v1k-defaults`、`etc/config/{fan,led,router-tool}`、`01_leds` 端口灯规则、
+`platform.sh` 的 `kernel`/`0:HLOS` 分区检测、DTS 端口 LED/`tx-drive-strength-milliwatt`、
+内核 `PPPOE_SES_HLEN` 扣减及 QCA8081 hibernation/LED 极性补丁；manifest 包含 Docker、
+iStore、Argon、中文语言包、Samba4、SmartDNS、WireGuard、PPE QoS 等。
+
+> 本地离线/受限网络编译时，`scripts/patch-feeds.sh` 会替换 feeds 中 dockerd/docker 的
+> `git-short-commit.sh`（原脚本在 Build/Prepare 阶段执行 `git fetch` 访问 GitHub 校验提交），
+> 改为从包 Makefile 读取已固定的提交号；`scripts/apply.sh` 还会在无 `.git` 的源码包中写入
+> `version` 文件，避免 apk 拒绝 `~unknown` 版本号。
