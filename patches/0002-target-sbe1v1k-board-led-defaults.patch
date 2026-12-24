@@ -1,0 +1,32 @@
+diff --git a/target/linux/qualcommbe/ipq95xx/base-files/etc/board.d/01_leds b/target/linux/qualcommbe/ipq95xx/base-files/etc/board.d/01_leds
+index b4504a81c..99940dc8e 100755
+--- a/target/linux/qualcommbe/ipq95xx/base-files/etc/board.d/01_leds
++++ b/target/linux/qualcommbe/ipq95xx/base-files/etc/board.d/01_leds
+@@ -7,6 +7,27 @@
+ board_config_update
+ 
+ case "$(board_name)" in
++askey,sbe1v1k)
++	# Port LED defaults (from Kenneth Kasilag / Crescentm SBE1V1K work).
++	# lan1 = QCA8081 2.5G, lan2/lan3 = QCA8075 1G, wan = RTL8261BE 10G;
++	# netdev trigger rules are offloaded to the PHYs.
++	ucidef_set_led_netdev "lan1_green" "lan1:green" \
++		"90000.mdio-1:1c:green:lan" "lan1" "link_2500 link_1000 tx rx"
++	ucidef_set_led_netdev "lan1_yellow" "lan1:yellow" \
++		"90000.mdio-1:1c:yellow:lan" "lan1" "link_1000 link_100 tx rx"
++	ucidef_set_led_netdev "lan2_green" "lan2:green" \
++		"90000.mdio-1:12:green:lan" "lan2" "link_1000 tx rx"
++	ucidef_set_led_netdev "lan2_yellow" "lan2:yellow" \
++		"90000.mdio-1:12:yellow:lan" "lan2" "link_100 link_10 tx rx"
++	ucidef_set_led_netdev "lan3_green" "lan3:green" \
++		"90000.mdio-1:13:green:lan" "lan3" "link_1000 tx rx"
++	ucidef_set_led_netdev "lan3_yellow" "lan3:yellow" \
++		"90000.mdio-1:13:yellow:lan" "lan3" "link_100 link_10 tx rx"
++	ucidef_set_led_netdev "wan_green" "wan:green" \
++		"90000.mdio-1:00:green:wan" "wan" "link_10000 link_5000 link_2500 tx rx"
++	ucidef_set_led_netdev "wan_amber" "wan:amber" \
++		"90000.mdio-1:00:amber:wan" "wan" "link_1000 link_100 tx rx"
++	;;
+ arista,c-460)
+ 	ucidef_set_led_netdev "lan1" "LAN1" "green:poe-0" "lan1" "link"
+ 	ucidef_set_led_netdev "lan2" "LAN2" "green:poe-1" "lan2" "link"

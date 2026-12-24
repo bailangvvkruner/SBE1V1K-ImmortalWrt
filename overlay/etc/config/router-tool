@@ -1,0 +1,7 @@
+config settings 'main'
+
+# Factory Wi-Fi input read by wifi-scripts when creating radios.
+# mac80211.uc appends the band suffix: SBE1V1K-2.4G / -5.2G / -6G.
+config wireless 'defaults'
+	option ssid 'SBE1V1K'
+	option key '12345678'

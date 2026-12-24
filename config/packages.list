@@ -1,0 +1,43 @@
+# LuCI and user applications (SBE1V1K full image)
+luci-ssl
+luci-compat
+luci-theme-argon
+luci-app-package-manager
+luci-app-store
+luci-app-filemanager
+luci-app-ttyd
+luci-app-acme
+luci-app-dockerman
+luci-app-aria2
+luci-app-samba4
+luci-app-ddns
+luci-app-upnp
+luci-app-sqm
+luci-app-nlbwmon
+luci-app-statistics
+luci-app-smartdns
+luci-app-adblock-fast
+luci-proto-wireguard
+luci-app-wol
+luci-app-commands
+luci-app-router-tool
+# Storage / filesystem tools
+block-mount
+kmod-fs-f2fs
+e2fsprogs
+f2fs-tools
+lsblk
+fdisk
+parted
+# CLI / diagnostics
+bash
+curl
+htop
+jq
+nano-full
+openssh-sftp-server
+xz-utils
+ethtool-full
+iperf3
+pciutils
+tcpdump-mini

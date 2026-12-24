@@ -1,0 +1,87 @@
+diff --git a/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts b/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts
+index d109cc02f..6f66e17f6 100644
+--- a/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts
++++ b/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts
+@@ -405,6 +405,24 @@
+ 	rtl8261be_0: ethernet-phy@0 {
+ 		compatible = "ethernet-phy-ieee802.3-c45";
+ 		reg = <0>;
++
++		/* WAN port LEDs, driven by the PHY (netdev trigger offload) */
++		leds {
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			led@0 {
++				reg = <0>;
++				color = <LED_COLOR_ID_AMBER>;
++				function = LED_FUNCTION_WAN;
++			};
++
++			led@1 {
++				reg = <1>;
++				color = <LED_COLOR_ID_GREEN>;
++				function = LED_FUNCTION_WAN;
++			};
++		};
+ 	};
+ 
+ 	ethernet-phy-package@16 {
+@@ -414,15 +432,57 @@
+ 		reg = <16>;
+ 
+ 		qcom,package-mode = "qsgmii";
++		/* 300 mV keeps the QSGMII lanes (PPE port 3) clear of CRC errors */
++		qcom,tx-drive-strength-milliwatt = <300>;
+ 
+ 		qca8075_18: ethernet-phy@18 {
+ 			compatible = "ethernet-phy-ieee802.3-c22";
+ 			reg = <18>;
++
++			/* lan2 LEDs: reg 0 = LED_100N (yellow), reg 1 = LED_1000N (green) */
++			leds {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				led@0 {
++					reg = <0>;
++					color = <LED_COLOR_ID_YELLOW>;
++					default-state = "keep";
++					function = LED_FUNCTION_LAN;
++				};
++
++				led@1 {
++					reg = <1>;
++					color = <LED_COLOR_ID_GREEN>;
++					default-state = "keep";
++					function = LED_FUNCTION_LAN;
++				};
++			};
+ 		};
+ 
+ 		qca8075_19: ethernet-phy@19 {
+ 			compatible = "ethernet-phy-ieee802.3-c22";
+ 			reg = <19>;
++
++			/* lan3 LEDs, wired like lan2 */
++			leds {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				led@0 {
++					reg = <0>;
++					color = <LED_COLOR_ID_YELLOW>;
++					default-state = "keep";
++					function = LED_FUNCTION_LAN;
++				};
++
++				led@1 {
++					reg = <1>;
++					color = <LED_COLOR_ID_GREEN>;
++					default-state = "keep";
++					function = LED_FUNCTION_LAN;
++				};
++			};
+ 		};
+ 	};
+ 

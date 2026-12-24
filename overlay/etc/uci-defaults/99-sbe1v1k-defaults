@@ -1,0 +1,25 @@
+#!/bin/sh
+# First-boot defaults for the Askey Spectrum SBE1V1K (RTQ7300T).
+# Only touch values that are still the generic OpenWrt defaults, so a
+# sysupgrade or a user-configured system is never overwritten.
+changed=0
+
+hn="$(uci -q get system.@system[0].hostname)"
+case "$hn" in
+''|OWRT|OpenWrt)
+	uci -q set system.@system[0].hostname='SBE1V1K' && changed=1
+	;;
+esac
+
+ip="$(uci -q get network.lan.ipaddr)"
+case "$ip" in
+''|192.168.1.1)
+	uci -q set network.lan.ipaddr='192.168.2.1' && changed=1
+	;;
+esac
+
+[ "$changed" = 1 ] && {
+	uci -q commit system
+	uci -q commit network
+}
+exit 0

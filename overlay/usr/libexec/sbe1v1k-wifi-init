@@ -1,0 +1,130 @@
+#!/bin/sh
+# SBE1V1K Wi-Fi bootstrap and late bring-up.
+#
+#  * first boot: wait for the three QCN9274 radios and for
+#    /etc/config/wireless, then add one 3-link AP MLD (SBE1V1K-MLO).
+#  * every boot: if not all enabled radios came up, retry wifi reload a
+#    few times.  ath12k loads calibration/firmware after the first PHY
+#    registers, so the early ieee80211 hotplug can beat hostapd.
+
+. /usr/share/libubox/jshn.sh
+
+log() { logger -t sbe1v1k-wifi "$*" 2>/dev/null; }
+MLO_DONE=/etc/sbe1v1k-wifi-mlo.done
+
+radios() {
+	uci -q show wireless 2>/dev/null |
+		sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p'
+}
+
+enabled_radios() {
+	local r n=0
+	for r in $(radios); do
+		[ "$(uci -q get "wireless.$r.disabled")" = "1" ] && continue
+		n=$((n + 1))
+	done
+	echo "$n"
+}
+
+up_radios() {
+	local radios r up n=0
+	json_load "$(ubus -S call network.wireless status 2>/dev/null)" || { echo 0; return; }
+	json_get_keys radios || { echo 0; return; }
+	for r in $radios; do
+		json_select "$r" 2>/dev/null || continue
+		json_get_var up up 2>/dev/null
+		json_select .. 2>/dev/null
+		[ "$up" = "1" ] && n=$((n + 1))
+	done
+	echo "$n"
+}
+
+wait_config() {
+	local i=0 n
+	while [ "$i" -lt 60 ]; do
+		if [ -s /etc/config/wireless ]; then
+			n="$(radios | wc -l)"
+			[ "$n" -ge 3 ] && return 0
+		fi
+		sleep 3
+		i=$((i + 1))
+	done
+	# Last resort: let the generator create the config if hotplug did not.
+	[ -s /etc/config/wireless ] || /sbin/wifi config >/dev/null 2>&1
+	sleep 2
+	[ -s /etc/config/wireless ] || return 1
+	[ "$(radios | wc -l)" -ge 3 ]
+}
+
+add_mlo() {
+	local r
+	for r in radio0 radio1 radio2; do
+		uci -q get "wireless.$r" >/dev/null 2>&1 || {
+			log "missing wireless.$r, MLO setup deferred"
+			return 1
+		}
+	done
+	if uci -q get wireless.mlo_sbe1v1k >/dev/null 2>&1; then
+		return 0
+	fi
+	uci -q set wireless.mlo_sbe1v1k='wifi-iface' || return 1
+	uci -q set wireless.mlo_sbe1v1k.device='radio0 radio1 radio2' || return 1
+	uci -q set wireless.mlo_sbe1v1k.network='lan' || return 1
+	uci -q set wireless.mlo_sbe1v1k.mode='ap' || return 1
+	uci -q set wireless.mlo_sbe1v1k.ssid='SBE1V1K-MLO' || return 1
+	uci -q set wireless.mlo_sbe1v1k.encryption='sae' || return 1
+	uci -q set wireless.mlo_sbe1v1k.key='12345678' || return 1
+	uci -q set wireless.mlo_sbe1v1k.ieee80211w='2' || return 1
+	uci -q set wireless.mlo_sbe1v1k.mlo='1' || return 1
+	uci -q set wireless.mlo_sbe1v1k.ocv='0' || return 1
+	log "added 3-link AP MLD wireless.mlo_sbe1v1k (SBE1V1K-MLO)"
+	return 2
+}
+
+wait_config || {
+	log "wireless config/radios not ready, will retry next boot"
+	exit 1
+}
+
+reload=0
+if [ ! -e "$MLO_DONE" ]; then
+	changed=0
+	for r in radio0 radio1 radio2; do
+		if [ -z "$(uci -q get "wireless.$r.noscan")" ]; then
+			uci -q set "wireless.$r.noscan='1'" && changed=1
+		fi
+	done
+	add_mlo
+	rc=$?
+	if [ "$rc" = 1 ]; then
+		exit 1
+	elif [ "$rc" = 2 ]; then
+		changed=1
+	fi
+	if [ "$changed" = 1 ]; then
+		uci -q commit wireless || exit 1
+		reload=1
+		touch "$MLO_DONE"
+	fi
+fi
+
+enabled="$(enabled_radios)"
+[ "$enabled" -ge 1 ] 2>/dev/null || exit 0
+
+[ "$reload" = 1 ] && /sbin/wifi reload >/dev/null 2>&1
+
+i=0
+while [ "$i" -lt 8 ]; do
+	up="$(up_radios)"
+	[ "$up" -ge "$enabled" ] 2>/dev/null && {
+		[ "$i" -gt 0 ] && log "all radios up ($up/$enabled)"
+		exit 0
+	}
+	log "radios up $up/$enabled, reloading (attempt $((i + 1)))"
+	/sbin/wifi reload >/dev/null 2>&1
+	sleep 15
+	i=$((i + 1))
+done
+
+log "radios still up $(up_radios)/$enabled after retries"
+exit 0
