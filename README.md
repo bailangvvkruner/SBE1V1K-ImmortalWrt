@@ -164,7 +164,7 @@ make -j"$(nproc)" V=s
 ## 已构建并验证的产物
 
 2026-12-24 在远程 Docker 构建机（`owbuild-builder:bookworm`，Linux 6.18.68，`USE_APK=y`）完整编译通过，
-产物位于本地 `dist/`（不提交到 git，建议作为 GitHub Release 附件）：
+产物已上传至 GitHub Release：[`v20261224`](https://github.com/bailangvvkruner/SBE1V1K-ImmortalWrt/releases/tag/v20261224)（本地 `dist/` 保留同一份，不提交到 git）：
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|

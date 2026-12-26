@@ -70,6 +70,8 @@ jobs:
           cp openwrt/bin/targets/qualcommbe/ipq95xx/*askey_sbe1v1k* dist/ 2>/dev/null || true
           cp openwrt/bin/targets/qualcommbe/ipq95xx/*.manifest dist/ 2>/dev/null || true
           cp openwrt/bin/targets/qualcommbe/ipq95xx/sha256sums dist/ 2>/dev/null || true
+          cp openwrt/bin/targets/qualcommbe/ipq95xx/profiles.json dist/ 2>/dev/null || true
+          cp openwrt/bin/targets/qualcommbe/ipq95xx/*.buildinfo dist/ 2>/dev/null || true
           (cd dist && sha256sum * > SHA256SUMS)
           ls -lh dist
 
@@ -84,8 +86,26 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" dist/* \
-              --title "SBE1V1K Full Image ${GITHUB_REF_NAME}" \
-              --generate-notes
-          gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "SBE1V1K Full Image $TAG" --generate-notes
+          # Upload one file at a time with retries: --clobber deletes the old
+          # asset before uploading, so a transient failure on a 100 MB image
+          # must be retried until the asset is present again.
+          for f in dist/*; do
+            ok=0
+            for attempt in 1 2 3 4; do
+              if gh release upload "$TAG" "$f" --clobber; then
+                ok=1
+                break
+              fi
+              echo "upload of $f failed (attempt $attempt), retrying..."
+              sleep 15
+            done
+            if [ "$ok" != 1 ]; then
+              echo "giving up on $f" >&2
+              exit 1
+            fi
+          done
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)\t\(.size)\t\(.state)"'
