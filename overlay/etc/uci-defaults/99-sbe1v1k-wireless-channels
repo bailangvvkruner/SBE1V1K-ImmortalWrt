@@ -1,0 +1,46 @@
+#!/bin/sh
+# Pin the SBE1V1K tri-band radios to deterministic channels.
+#
+# The 5G default ACS picked DFS channel 128 (5640 MHz), which needs a 60 s
+# CAC before the AP becomes visible, and 6G ACS can take minutes.  Pin:
+#   6G  : channel 73  (6315 MHz) EHT320
+#   5G  : channel 36  (5180 MHz) EHT80   (non-DFS, no CAC)
+#   2.4G: channel 6   (2437 MHz) EHT20
+# Match by band so radio0/radio1/radio2 order changes cannot misconfigure a
+# radio.  Only touches the wireless config generated for this board.
+changed=0
+
+if ! uci -q get wireless.radio0 >/dev/null 2>&1; then
+	/sbin/wifi config >/dev/null 2>&1
+fi
+
+for r in radio0 radio1 radio2; do
+	band="$(uci -q get "wireless.$r.band")"
+	case "$band" in
+	6g)
+		channel=73
+		htmode=EHT320
+		;;
+	5g)
+		channel=36
+		htmode=EHT80
+		;;
+	2g)
+		channel=6
+		htmode=EHT20
+		;;
+	*)
+		continue
+		;;
+	esac
+	uci -q set "wireless.$r.channel=$channel"
+	uci -q set "wireless.$r.htmode=$htmode"
+	uci -q set "wireless.$r.auto_htmode=$htmode"
+	changed=1
+done
+
+if [ "$changed" = 1 ]; then
+	uci -q commit wireless
+	sync
+fi
+exit 0

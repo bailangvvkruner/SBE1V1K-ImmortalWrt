@@ -1,0 +1,18 @@
+From: SBE1V1K firmware maintainers
+Subject: [PATCH] target: sbe1v1k: add panic reboot and serial sysrq to bootargs
+
+Add panic=10 so a kernel panic (rather than an early silent hang) triggers
+PSCI reset and gives the host serial guardian a chance to catch U-Boot.
+Also enable serial SysRq for a live kernel that still has working console.
+
+--- a/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts
++++ b/target/linux/qualcommbe/dts/ipq9570-sbe1v1k.dts
+@@ -20,7 +20,7 @@
+ 	};
+ 
+ 	chosen {
+-		bootargs-append = " cma=320M";
++		bootargs-append = " cma=320M panic=10 sysrq_always_enabled=1";
+ 	};
+ 
+ 	regulator_fixed_3p3: s3300 {

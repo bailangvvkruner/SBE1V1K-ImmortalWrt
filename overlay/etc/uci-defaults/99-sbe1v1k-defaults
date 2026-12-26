@@ -1,7 +1,8 @@
 #!/bin/sh
 # First-boot defaults for the Askey Spectrum SBE1V1K (RTQ7300T).
-# Only touch values that are still the generic OpenWrt defaults, so a
-# sysupgrade or a user-configured system is never overwritten.
+# The LAN port shares the 192.168.10.0/24 segment with the upstream router
+# 192.168.10.1, so the device must use 192.168.10.2/24 and must never serve
+# DHCP/RA/NDP on that segment.
 changed=0
 
 hn="$(uci -q get system.@system[0].hostname)"
@@ -13,13 +14,26 @@ esac
 
 ip="$(uci -q get network.lan.ipaddr)"
 case "$ip" in
-''|192.168.1.1)
-	uci -q set network.lan.ipaddr='192.168.2.1' && changed=1
+''|192.168.1.1|192.168.1.1/24|192.168.2.1|192.168.2.1/24)
+	uci -q set network.lan.ipaddr='192.168.10.2/24'
+	uci -q set network.lan.gateway='192.168.10.1'
+	uci -q set network.lan.dns='192.168.10.1'
+	changed=1
 	;;
 esac
 
-[ "$changed" = 1 ] && {
+uci -q get dhcp.lan >/dev/null 2>&1 || uci -q set dhcp.lan='dhcp'
+uci -q set dhcp.lan.ignore='1'
+uci -q set dhcp.lan.dhcpv4='disabled'
+uci -q set dhcp.lan.dhcpv6='disabled'
+uci -q set dhcp.lan.ra='disabled'
+uci -q set dhcp.lan.ndp='disabled'
+changed=1
+
+if [ "$changed" = 1 ]; then
 	uci -q commit system
 	uci -q commit network
-}
+	uci -q commit dhcp
+	sync
+fi
 exit 0

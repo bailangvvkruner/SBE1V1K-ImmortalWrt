@@ -50,6 +50,10 @@ PWM 机箱风扇、PWM RGB 状态灯、4 组 PHY 端口灯。
   `908` WMI endpoints 按 PHY 能力限制、`935` 信道切换前停 AP、PPE VP 帧网络头设置等 95 个 ath12k 补丁。
 - 默认 `country=US`（VK/mac80211.uc 默认），6 GHz 可用；在非美国地区使用请自行在 LuCI 改为当地
   国家代码并遵守当地法规（CN 下 6 GHz 不可用）。
+- 三频信道固定（`99-sbe1v1k-wireless-channels`）：6G ch73 EHT320、5G ch36 EHT80（非 DFS，免 60 秒 CAC）、
+  2.4G ch6 EHT20；避免 ACS 选到 DFS 信道导致 5G/6G 长时间不可见。
+- 启动参数增加 `panic=10 sysrq_always_enabled=1`（`patches/0004`）：内核 panic 10 秒后自动复位，
+  便于串口 guardian 捕获 U-Boot；内核完全早期挂死仍受 chainloader 关闭 APSS watchdog 限制。
 
 ### 应用 / 存储 / 诊断
 - LuCI：Argon 主题、中文语言、Package Manager、iStore（`luci-app-store`）、File Manager、TTYD、
@@ -64,7 +68,7 @@ PWM 机箱风扇、PWM RGB 状态灯、4 组 PHY 端口灯。
 
 | 项目 | 默认值 |
 |---|---|
-| LAN IP | `192.168.2.1`（首次启动仅当仍是 `192.168.1.1` 时改写） |
+| LAN IP | `192.168.10.2/24`，网关/DNS `192.168.10.1`；关闭 LAN DHCP/DHCPv6/RA/NDP |
 | 主机名 | `SBE1V1K`（仅当仍是 `OWRT`/`OpenWrt` 时改写） |
 | root 密码 | 空（首次登录请立即设置） |
 | 2.4G / 5G / 6G SSID | `SBE1V1K-2.4G` / `SBE1V1K-5.2G` 或 `-5.8G` / `SBE1V1K-6G` |
