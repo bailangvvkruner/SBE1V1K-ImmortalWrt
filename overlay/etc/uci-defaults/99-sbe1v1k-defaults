@@ -14,7 +14,7 @@ esac
 
 ip="$(uci -q get network.lan.ipaddr)"
 case "$ip" in
-''|192.168.1.1|192.168.1.1/24|192.168.2.1|192.168.2.1/24)
+''|192.168.1.1|192.168.1.1/24|192.168.2.1|192.168.2.1/24|192.168.10.1|192.168.10.1/24)
 	uci -q set network.lan.ipaddr='192.168.10.2/24'
 	uci -q set network.lan.gateway='192.168.10.1'
 	uci -q set network.lan.dns='192.168.10.1'
@@ -29,6 +29,41 @@ uci -q set dhcp.lan.dhcpv6='disabled'
 uci -q set dhcp.lan.ra='disabled'
 uci -q set dhcp.lan.ndp='disabled'
 changed=1
+
+# Make sure the generated wireless config exists before patching it.  The
+# generic build overrides mac80211.uc with country=CN/SSID=OWRT/psk2; the
+# SBE1V1K needs US (6 GHz) and per-band SSIDs, and 6 GHz requires WPA3/SAE.
+if ! uci -q get wireless.radio0 >/dev/null 2>&1; then
+	/sbin/wifi config >/dev/null 2>&1
+fi
+if uci -q get wireless.radio0 >/dev/null 2>&1; then
+	for r in $(uci -q show wireless | sed -n 's/^wireless\.\([^.]*\)=wifi-device$/\1/p'); do
+		band="$(uci -q get "wireless.$r.band")"
+		c="$(uci -q get "wireless.$r.country")"
+		case "$c" in
+		''|CN)
+			uci -q set "wireless.$r.country='US'" && changed=1
+			;;
+		esac
+		ssid="$(uci -q get "wireless.$r.ssid")"
+		case "$ssid" in
+		''|OWRT)
+			case "$band" in
+			2g) uci -q set "wireless.$r.ssid='SBE1V1K-2.4G'" && changed=1 ;;
+			5g) uci -q set "wireless.$r.ssid='SBE1V1K-5.2G'" && changed=1 ;;
+			6g) uci -q set "wireless.$r.ssid='SBE1V1K-6G'" && changed=1 ;;
+			esac
+			;;
+		esac
+		key="$(uci -q get "wireless.$r.key")"
+		[ -n "$key" ] || { uci -q set "wireless.$r.key='12345678'" && changed=1; }
+		if [ "$band" = "6g" ]; then
+			uci -q set "wireless.$r.encryption='sae+ccmp'" && changed=1
+			uci -q set "wireless.$r.ieee80211w='2'" && changed=1
+		fi
+	done
+	uci -q commit wireless || true
+fi
 
 if [ "$changed" = 1 ]; then
 	uci -q commit system

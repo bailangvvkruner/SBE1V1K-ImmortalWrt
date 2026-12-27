@@ -6,21 +6,19 @@ The path MTU of a flow is the MTU of the egress port. For a flow which gets
 a PPPoE header pushed that is eight bytes too much: packets of 1493 to 1500
 bytes are forwarded as oversized frames instead of being punted, so the
 sender never gets an ICMP error.
-
-Ported from LS3434/openwrt-sbe1v1k 0555 to the VIKINGYFY owrt 6.18 PPE
-series (data.pppoe_sid and flow->entry.pmtu are unchanged).
-
+diff --git a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+index 7a76562..f8b8bd1 100644
 --- a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
 +++ b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
-@@ -21,6 +21,7 @@
- #include <linux/hashtable.h>
+@@ -22,6 +22,7 @@
+ #include <linux/jiffies.h>
  #include <linux/if_arp.h>
  #include <linux/if_bridge.h>
 +#include <linux/if_pppox.h>
  #include <linux/if_vlan.h>
  #include <linux/ip.h>
- #include <linux/jhash.h>
-@@ -3618,6 +3619,9 @@ static int ppe_ft_rule_install(struct ppe_flowtable *ft,
+ #include <linux/netdevice.h>
+@@ -3682,6 +3683,9 @@ static int ppe_ft_flow_replace(struct ppe_flowtable *ft,
  	flow->path_dev[1] = odev;
  	dev_hold(odev);
  	flow->entry.pmtu = odev->mtu;

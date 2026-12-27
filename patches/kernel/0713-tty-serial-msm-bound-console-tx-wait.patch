@@ -1,0 +1,49 @@
+diff --git a/drivers/tty/serial/msm_serial.c b/drivers/tty/serial/msm_serial.c
+index bfa44b0..523372a 100644
+--- a/drivers/tty/serial/msm_serial.c
++++ b/drivers/tty/serial/msm_serial.c
+@@ -1606,6 +1606,8 @@ static inline struct uart_port *msm_get_port_from_line(unsigned int line)
+ }
+ 
+ #ifdef CONFIG_SERIAL_MSM_CONSOLE
++static bool msm_console_tx_stalled;
++
+ static void __msm_console_write(struct uart_port *port, const char *s,
+ 				unsigned int count, bool is_uartdm)
+ {
+@@ -1616,6 +1618,9 @@ static void __msm_console_write(struct uart_port *port, const char *s,
+ 	void __iomem *tf;
+ 	int locked = 1;
+ 
++	if (msm_console_tx_stalled)
++		return;
++
+ 	if (is_uartdm)
+ 		tf = port->membase + UARTDM_TF;
+ 	else
+@@ -1661,8 +1666,23 @@ static void __msm_console_write(struct uart_port *port, const char *s,
+ 			}
+ 		}
+ 
+-		while (!(msm_read(port, MSM_UART_SR) & MSM_UART_SR_TX_READY))
+-			cpu_relax();
++		{
++			unsigned int timeout = 100000;
++			bool ready = false;
++
++			while (timeout--) {
++				if (msm_read(port, MSM_UART_SR) &
++				    MSM_UART_SR_TX_READY) {
++					ready = true;
++					break;
++				}
++				cpu_relax();
++			}
++			if (!ready) {
++				msm_console_tx_stalled = true;
++				break;
++			}
++		}
+ 
+ 		iowrite32_rep(tf, buf, 1);
+ 		i += num_chars;
