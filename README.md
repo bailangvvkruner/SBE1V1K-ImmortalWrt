@@ -54,6 +54,9 @@ PWM 机箱风扇、PWM RGB 状态灯、4 组 PHY 端口灯。
   2.4G ch6 EHT20；避免 ACS 选到 DFS 信道导致 5G/6G 长时间不可见。
 - 启动参数增加 `panic=10 sysrq_always_enabled=1`（`patches/0004`）：内核 panic 10 秒后自动复位，
   便于串口 guardian 捕获 U-Boot；内核完全早期挂死仍受 chainloader 关闭 APSS watchdog 限制。
+- **新固件 5 分钟 LuCI/HTTP 看门狗**（`overlay/usr/bin/luci-watchdog.sh`、`/etc/init.d/luci-watchdog`）：
+  启动后 300 秒内没有任何访问本机 80/443 端口（LuCI/HTTP）的 TCP 连接时自动 `reboot -f`；
+  检测到访问即解除本次启动的门限。使用 conntrack + `/proc/net/tcp`，短连接也能被捕获。
 
 ### 应用 / 存储 / 诊断
 - LuCI：Argon 主题、中文语言、Package Manager、iStore（`luci-app-store`）、File Manager、TTYD、
